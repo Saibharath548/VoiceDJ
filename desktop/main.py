@@ -11,7 +11,6 @@ from shared.commands import transcript_to_command
 from shared.config import (
     BRIDGE_HOST,
     BRIDGE_PORT,
-    JOCKIE_PREFIX,
     LOCAL_API_KEY,
     WHISPER_MODEL,
 )
@@ -124,27 +123,26 @@ def process_audio(audio: np.ndarray) -> None:
         return
 
     print(f'[HEARD] "{transcript}"')
-    command = transcript_to_command(transcript, JOCKIE_PREFIX)
+    command = transcript_to_command(transcript)
     if command is None:
-        print("[IGNORED] I only understand play, pause, and skip commands right now.")
+        print("[IGNORED] Try: play <song>, pause, resume, skip, or stop.")
         return
 
     print(f"[COMMAND] {command}")
     try:
         response = requests.post(
             BRIDGE_URL,
-            json={"command": command},
+            json=command,
             headers={"X-VoiceDJ-Key": LOCAL_API_KEY},
-            timeout=8,
+            timeout=30,
         )
         data = response.json()
         if response.ok and data.get("ok"):
-            print("[SENT] VoiceDJ posted the command to Discord.")
-            print("[NOTE] Check whether Jockie actually responds; bot-to-bot commands may be ignored.")
+            print(f"[OK] {data.get('message', 'VoiceDJ handled the request.')}")
         else:
-            print(f"[ERROR] Discord bridge: {data.get('error', response.status_code)}")
+            print(f"[ERROR] {data.get('error', response.status_code)}")
     except requests.RequestException:
-        print("[ERROR] Could not reach the VoiceDJ Discord bridge. Is discord_bot.bot running?")
+        print("[ERROR] Could not reach the VoiceDJ bridge. Is discord_bot.bot running?")
 
 
 def main() -> None:
@@ -152,6 +150,7 @@ def main() -> None:
     print("          VOICE DJ")
     print("================================")
     print(f"Hold {HOTKEY} to speak; release it to send.")
+    print("Say: play <song>, pause, resume, skip, or stop.")
     print("Press ESC to exit.")
     print("Audio is processed locally and is not written to a recording file.")
 
