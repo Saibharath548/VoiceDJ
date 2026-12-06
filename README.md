@@ -1,27 +1,25 @@
 # VoiceDJ
 
-A Windows push-to-talk companion and Discord bot prototype for voice-triggered control of an existing Jockie Music bot.
+A Windows push-to-talk companion and Discord bot for voice-controlled music playback in a Discord voice channel.
 
-## Current scope
+## What it does
 
 - Hold **F8** to record from the Windows microphone; release to finish.
-- Transcribe locally with `faster-whisper`.
-- Recognize a small allow-listed set of commands: play, pause, and skip.
-- Send the resulting Jockie-style prefix command from the VoiceDJ bot to a configured Discord text channel.
+- Transcribe speech locally with `faster-whisper`.
+- Recognize allow-listed commands: **play**, **pause**, **resume**, **skip**, and **stop**.
+- Search YouTube Music through Lavalink and play audio directly as the VoiceDJ bot.
+- Queue additional songs while one is playing.
 
-## Important Jockie limitation
-
-This prototype sends the command as the **VoiceDJ bot account**, not as your personal Discord account. Jockie may ignore commands authored by another bot; its public documentation does not guarantee bot-to-bot command support. The send step is an integration test, not a promised working control path. Do not use a self-bot or automate a user account to work around this.
-
-If Jockie ignores the message, we will need a supported Jockie integration/API or a different music playback arrangement. The voice capture and transcription parts remain reusable.
+VoiceDJ no longer sends Jockie commands. Jockie is not required.
 
 ## Requirements
 
 - Windows 10/11
-- Python 3.11 recommended
+- Python 3.11 or newer
+- Java 17 or newer
 - A Discord application/bot created in the Discord Developer Portal
 - A microphone
-- Jockie already added to your Discord server
+- A Discord server where the bot can **View Channels**, **Connect**, and **Speak**
 
 ## Setup
 
@@ -29,43 +27,66 @@ If Jockie ignores the message, we will need a supported Jockie integration/API o
 2. Create and activate a virtual environment:
 
    ```powershell
-   python -m venv .venv
+   py -3.12 -m venv .venv
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and fill in the bot token, target text-channel ID, Jockie prefix, and a long random local API key.
-4. Invite the VoiceDJ bot to your server with **View Channels** and **Send Messages** permissions in the channel where Jockie commands are normally used.
-5. Start the Discord bridge in one PowerShell window:
+3. Copy `.env.example` to `.env`. Fill in your Discord bot token and a long random `LOCAL_API_KEY`.
+4. Download the latest stable `Lavalink.jar` from the official [Lavalink releases](https://github.com/lavalink-devs/Lavalink/releases).
+5. Create a folder named `lavalink` in the project root. Put `Lavalink.jar` inside it.
+6. Copy `lavalink/application.yml.example` to `lavalink/application.yml`. Change its `lavalink.server.password` to a long random local password. Put the exact same value in `.env` as `LAVALINK_PASSWORD`. Keep the address set to `127.0.0.1`.
+7. Invite the VoiceDJ bot with **View Channels**, **Connect**, and **Speak** permissions for the voice channels you will use. It also needs access to the server; no message-reading or message-content privileged intent is required.
+8. Start Lavalink in the first PowerShell window:
 
    ```powershell
+   cd .\lavalink
+   java -jar .\Lavalink.jar
+   ```
+
+   Wait until Lavalink reports that the server has started and the YouTube plugin has loaded.
+
+9. In a second PowerShell window, activate the same virtual environment and start the Discord bot:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   ..\.venv\Scripts\Activate.ps1
+   cd ..
    python -m discord_bot.bot
    ```
 
-6. Start the Windows companion in another:
+10. Join a voice channel in your Discord server. Start the desktop companion in a third PowerShell window:
 
    ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\.venv\Scripts\Activate.ps1
    python -m desktop.main
    ```
 
-7. Hold **F8**, say a short command such as “play Believer by Imagine Dragons”, then release **F8**.
+11. Hold **F8**, say a command, then release **F8**. Examples:
+    - “Play Believer by Imagine Dragons”
+    - “Pause”
+    - “Resume”
+    - “Skip”
+    - “Stop”
 
-The first run downloads the Whisper model. The default `base.en` model runs on CPU with int8 quantization to keep setup simple; GPU acceleration can be configured later.
+The bot automatically joins the only voice channel in which non-bot members are present. If more than one voice channel is occupied, leave only your intended channel occupied and retry.
 
-## Run the command-parser tests
+The first run downloads the Whisper model. The default `base.en` model runs on CPU with int8 quantization.
+
+## Tests
+
+Run the command parser tests:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## Configuration
+## Notes
 
-See `.env.example`. The local bridge listens only on `127.0.0.1` and requires the configured API key.
-
-## Safety and privacy
-
-- Audio is recorded only while F8 is held and is processed locally by Whisper.
-- This prototype does not save recordings to disk.
+- Lavalink and the local bridge are configured to listen only on localhost.
+- YouTube may occasionally restrict automated playback or search. The YouTube plugin's behaviour can change as YouTube changes its services; a successful Lavalink connection does not guarantee every video is playable.
+- If YouTube rejects a track, try another track or URL before changing plugin authentication settings.
+- Audio is recorded only while F8 is held, processed locally, and not written to a recording file.
 - Do not commit `.env` or share your Discord bot token.
-- Only recognized allow-listed commands are forwarded. The bot never executes arbitrary speech as a Discord message.
-- Review the recognized transcript in the console before relying on it in a live server.
