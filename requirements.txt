@@ -1,8 +1,9 @@
 aiohttp>=3.9,<4
-discord.py>=2.4,<3
+discord.py>=2.7,<3
 faster-whisper>=1.0,<2
 keyboard>=0.13.5,<1
 numpy>=1.26,<3
 python-dotenv>=1.0,<2
 requests>=2.31,<3
 sounddevice>=0.4.6,<1
+wavelink>=3.5.2,<4
