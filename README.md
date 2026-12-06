@@ -51,8 +51,7 @@ VoiceDJ no longer sends Jockie commands. Jockie is not required.
 
    ```powershell
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-   ..\.venv\Scripts\Activate.ps1
-   cd ..
+   .\.venv\Scripts\Activate.ps1
    python -m discord_bot.bot
    ```
 
