@@ -1,6 +1,5 @@
 import logging
 import threading
-import time
 
 import keyboard
 import numpy as np
@@ -66,7 +65,7 @@ def start_recording() -> None:
 
 
 def stop_recording() -> None:
-    global is_recording, audio_stream
+    global is_recording, audio_stream, audio_chunks
 
     with recording_lock:
         if not is_recording:
