@@ -52,6 +52,12 @@ If Jockie ignores the message, we will need a supported Jockie integration/API o
 
 The first run downloads the Whisper model. The default `base.en` model runs on CPU with int8 quantization to keep setup simple; GPU acceleration can be configured later.
 
+## Run the command-parser tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## Configuration
 
 See `.env.example`. The local bridge listens only on `127.0.0.1` and requires the configured API key.
